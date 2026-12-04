@@ -12,6 +12,7 @@ Built and tested on an iPhone 14-size screen. Ready for AJ to review.
 - Long-run tag when drop length is over the cutoff
 - Issue log: fiber-specific categories, what happened, photo, how I fixed it, open/resolved, searchable Issues page Issues page has a "+ Log New Issue" button (uses the current house, or asks which house).
 - Issue timestamps: "Logged at" (auto, editable) and "Resolved at" (stamped when Resolved is checked, editable); shows time to resolve on issue lists
+- Time at house shown on every house (lists, house details, day total, text summaries)
 - Calendar: house count per day, red dot for open issues, tap a day for full history, add a forgotten house
 - Pay page: week/month view, past periods, regular vs long-run breakdown, drop type totals, missing-length warning
 - Pay rates: per house, long-run cutoff (ft), long-run rate, optional extra per foot

@@ -211,7 +211,7 @@ const openCount=list=>list.reduce((a,h)=>a+h.issues.filter(i=>!i.resolved).lengt
 
 /* ---------- pieces ---------- */
 const statStrip=(label,t)=>`<div class="stats"><div class="sl">${label}</div><div><b>${t.n}</b><small>houses</small></div><div><b>${t.ft}</b><small>feet</small></div>${showPay()?`<div><b>${money(t.pay)}</b><small>pay</small></div>`:`<div><b>${t.long}</b><small>long runs</small></div>`}</div>`;
-const houseRow=h=>`<button class="hrow" data-house="${h.id}"><div class="hr-main"><div class="addr1">${esc(hLabel(h))}</div><div class="muted sm">${fmtT(h.start)} – ${h.end?fmtT(h.end):'now'} · ${fmtDur((h.end||Date.now())-h.start)}${h.workOrder?' · WO '+esc(h.workOrder):''}</div></div><div class="hr-side"><div>${hasFt(h)?h.cableFt+' ft':'— ft'}</div>${h.dropType?`<span class="tag dtag">${h.dropType.toUpperCase()}</span>`:''}${hasFt(h)&&+h.cableFt>S.cutoff?'<span class="tag long">LONG RUN</span>':''}${h.issues.length?`<span class="tag ${openCount([h])?'red':'ok'}">${h.issues.length} ISSUE${h.issues.length>1?'S':''}</span>`:''}</div></button>`;
+const houseRow=h=>`<button class="hrow" data-house="${h.id}"><div class="hr-main"><div class="addr1">${esc(hLabel(h))}</div><div class="sm" style="margin-top:2px">⏱ <b>${fmtDur((h.end||Date.now())-h.start)}</b> <span class="muted">at house</span></div><div class="muted sm">${fmtT(h.start)} – ${h.end?fmtT(h.end):'now'}${h.workOrder?' · WO '+esc(h.workOrder):''}</div></div><div class="hr-side"><div>${hasFt(h)?h.cableFt+' ft':'— ft'}</div>${h.dropType?`<span class="tag dtag">${h.dropType.toUpperCase()}</span>`:''}${hasFt(h)&&+h.cableFt>S.cutoff?'<span class="tag long">LONG RUN</span>':''}${h.issues.length?`<span class="tag ${openCount([h])?'red':'ok'}">${h.issues.length} ISSUE${h.issues.length>1?'S':''}</span>`:''}</div></button>`;
 const issueRow=(h,i,showHouse)=>`<button class="irow" data-issue="${h.id}|${i.id}"><span class="tag ${i.resolved?'ok':'red'}">${i.resolved?'FIXED':'OPEN'}</span><div class="ir-main"><b>${esc(i.cat||'Issue')}</b>${i.note?`<div class="sm">${esc(i.note.slice(0,90))}</div>`:''}${i.fix?`<div class="sm fix">Fix: ${esc(i.fix.slice(0,90))}</div>`:''}<div class="muted sm">⏱ ${issueTimes(i)}</div>${showHouse?`<div class="muted sm">${shortDate(h.date)} · ${esc(hLabel(h))}</div>`:''}</div></button>`;
 
 /* ---------- views ---------- */
@@ -357,6 +357,7 @@ function openHouse(id,back,quick){
     <label>Work order #<input id="f-wo" value="${esc(h.workOrder)}" autocomplete="off"></label>
     <div class="two"><label>Start time<input type="time" id="f-st" value="${toHM(h.start)}"></label>
     ${h.end?`<label>Finish time<input type="time" id="f-en" value="${toHM(h.end)}"></label>`:`<label>Finish time<input value="Still working" disabled></label>`}</div>
+    <p class="sm" id="f-dur" style="margin:8px 0 0">⏱ Time at house: <b>${fmtDur((h.end||Date.now())-h.start)}</b></p>
     <label>Drop type</label>${dropChips(h)}
     <label>Fiber drop length (feet)<input id="f-ft" inputmode="decimal" value="${hasFt(h)?h.cableFt:''}" placeholder="Add when done"></label>
     <label>Notes<textarea id="f-notes" rows="3" placeholder="Anything to remember about this house">${esc(h.notes)}</textarea></label>
@@ -369,6 +370,7 @@ function openHouse(id,back,quick){
     on('#f-addr',v=>{h.address=v.trim();const d=$('#f-dir');d.hidden=!h.address;d.href=h.address?mapsURL(h.address):'#'});on('#f-wo',v=>h.workOrder=v.trim());
     on('#f-st',v=>{const t=fromHM(h.date,v);if(t)h.start=t});
     on('#f-en',v=>{const t=fromHM(h.date,v);if(t)h.end=t});
+    const updDur=()=>{const d=$('#f-dur');if(d)d.innerHTML=`⏱ Time at house: <b>${fmtDur((h.end||Date.now())-h.start)}</b>`};['#f-st','#f-en'].forEach(x=>{const el=$(x);if(el)el.addEventListener('input',updDur)});
     on('#f-ft',v=>h.cableFt=v.trim()===''?null:parseFloat(v));
     on('#f-notes',v=>h.notes=v);
     $('#f-del').onclick=async()=>{if(!confirm('Delete this house and its issues?'))return;H=H.filter(x=>x!==h);await dbDel('houses',h.id);for(const i of h.issues)if(i.photo)await dbDel('photos',i.id);toast('House deleted');done()};
@@ -398,6 +400,7 @@ function openDay(k,back){
   sheet({title:longDate(k),self:()=>openDay(k,back),back,html:`
     <div class="dayrow"><span>${d.in?`In <b>${fmtT(d.in)}</b>`:'<span class="muted">No start time</span>'}${d.out?` · Out <b>${fmtT(d.out)}</b> · ${fmtDur(d.out-d.in)}`:''}</span></div>
     ${statStrip('Day',totals(l))}
+    ${l.length?`<p class="sm" style="margin:0 0 10px">⏱ Total time at houses: <b>${fmtDur(l.reduce((a,h)=>a+((h.end||Date.now())-h.start),0))}</b></p>`:''}
     ${l.map(houseRow).join('')||'<p class="muted">No houses logged.</p>'}
     <button class="btn" data-act="addpast" data-day="${k}">+ Add a house I forgot</button>
     ${l.length?`<button class="btn" data-act="shareday" data-day="${k}">Send day summary</button>`:''}`});
@@ -446,7 +449,7 @@ function compress(file){return new Promise((res,rej)=>{const img=new Image(),u=U
 function daySummary(k){
   const l=byDay(k),t=totals(l),d=DAYS[k]||{};
   let s=`${longDate(k)}\n`;if(d.in)s+=`Start ${fmtT(d.in)}${d.out?` · End ${fmtT(d.out)}`:''}\n`;
-  l.forEach(h=>{s+=`• ${fmtT(h.start)}–${h.end?fmtT(h.end):'…'}  House ${hNum(h)}${h.workOrder?` (WO ${h.workOrder})`:''} — ${h.dropType?h.dropType+' ':''}${hasFt(h)?h.cableFt:'?'} ft${hasFt(h)&&+h.cableFt>S.cutoff?' LONG':''}${h.issues.length?` ⚠${h.issues.length}`:''}\n`});
+  l.forEach(h=>{s+=`• ${fmtT(h.start)}–${h.end?fmtT(h.end):'…'} (${fmtDur((h.end||Date.now())-h.start)})  House ${hNum(h)}${h.workOrder?` (WO ${h.workOrder})`:''} — ${h.dropType?h.dropType+' ':''}${hasFt(h)?h.cableFt:'?'} ft${hasFt(h)&&+h.cableFt>S.cutoff?' LONG':''}${h.issues.length?` ⚠${h.issues.length}`:''}\n`});
   return s+`Total: ${hs(t.n)} · ${t.ft} ft${showPay()?' · '+money(t.pay):''}\n`;
 }
 function weekSummary(r=weekRange()){const l=H.filter(h=>inRange(h.date,r)),t=totals(l),ks=[...new Set(l.map(h=>h.date))].sort();
