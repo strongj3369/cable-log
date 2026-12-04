@@ -103,6 +103,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--acc),var(--go));border-radius:7px;transition:width .4s}
 .bar s{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
 .bl{position:relative;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600;height:16px}
+.dir{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#e8f0fe;color:#1a56db;border:1px solid #c7d7fb;border-radius:12px;padding:12px;font-weight:700;font-size:16px;margin-top:-4px}
 .alert{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}.alert>div{background:#fff;border-radius:20px;padding:28px 22px 18px;text-align:center;width:100%;max-width:340px;color:var(--go)}
 .bm{margin-top:8px;font-size:15px}.gt{color:var(--go)}
 [hidden]{display:none!important}
@@ -151,7 +152,7 @@ const CATS=["Conduit not where map shows","Conduit blocked / damaged","Needed 81
 const DROPS=['Aerial','Buried','Conduit'];
 const dropChips=h=>`<div class="chips">${DROPS.map(d=>`<button class="chip dt${h.dropType===d?' on':''}" data-dt="${d}">${d}</button>`).join('')}</div>`;
 function bindDrop(h,save){document.querySelectorAll('#sheet .chip.dt').forEach(c=>c.onclick=()=>{h.dropType=h.dropType===c.dataset.dt?'':c.dataset.dt;document.querySelectorAll('#sheet .chip.dt').forEach(x=>x.classList.toggle('on',x.dataset.dt===h.dropType));save&&saveH(h)})}
-const DEF={base:0,cutoff:150,longRate:0,perFt:0,weekStart:1,b1n:8,b1p:10,b2n:12,b2p:20};
+const DEF={base:0,cutoff:150,longRate:0,perFt:0,weekStart:1,b1n:8,b1p:10,b2n:12,b2p:20,lag:2,payday:5};
 
 /* ---------- storage (IndexedDB, on this phone only) ---------- */
 let db;
@@ -173,6 +174,7 @@ const active=()=>H.find(h=>!h.end);
 const byDay=k=>H.filter(h=>h.date===k).sort((a,b)=>a.start-b.start);
 const hNum=h=>byDay(h.date).indexOf(h)+1;
 const hLabel=h=>`House ${hNum(h)}`+(h.address?` · ${h.address}`:'');
+const mapsURL=a=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a.includes(',')?a:a+', Pocatello, ID');
 const showPay=()=>S.base>0||S.longRate>0;
 function payFor(h){if(!hasFt(h))return S.base;const ft=+h.cableFt;if(ft>S.cutoff){let p=S.longRate>0?S.longRate:S.base;return p+(ft-S.cutoff)*S.perFt}return S.base}
 function totals(list){const d=list.filter(h=>h.end);return{n:d.length,ft:num(d.reduce((a,h)=>a+(hasFt(h)?+h.cableFt:0),0)),pay:d.reduce((a,h)=>a+payFor(h),0),long:d.filter(h=>hasFt(h)&&+h.cableFt>S.cutoff).length}}
@@ -187,6 +189,10 @@ function periodPay(r){
   for(;dkey(ws)<=r[1];ws.setDate(ws.getDate()+7)){const wr=weekRange(ws);bonus+=weekPay(wr).bonus}
   return{...t,base:t.pay,pct:null,bonus,pay:t.pay+bonus};
 }
+function payDateFor(wStart){const d=parseKey(wStart);d.setDate(d.getDate()+7);while(d.getDay()!==S.payday)d.setDate(d.getDate()+1);d.setDate(d.getDate()+(Math.max(1,S.lag)-1)*7);return dkey(d)}
+function nextCheck(){const today=dkey(new Date());let best=null;
+  for(let o=-10;o<=0;o++){const x=new Date();x.setDate(x.getDate()+o*7);const r=weekRange(x),pd=payDateFor(r[0]);if(pd>=today&&(!best||pd<best.pd))best={pd,r}}
+  return best}
 function bonusTracker(n){
   if(!(S.b1n>0))return '';
   const max=Math.max(S.b2n||0,S.b1n),pct=Math.min(100,n/max*100),m1=S.b1n/max*100;
@@ -218,6 +224,7 @@ function rToday(){
       <div class="addr">House ${hNum(a)}${a.address?` <span class="muted" style="font-weight:600">· ${esc(a.address)}</span>`:''}</div>
       <div class="row"><span>Started ${fmtT(a.start)}</span><span class="timer" id="timer">${fmtDur(Date.now()-a.start)}</span></div>
       ${a.issues.length?`<div class="iss-badge">${a.issues.length} issue${a.issues.length>1?'s':''} logged</div>`:''}</button>
+      ${a.address?`<a class="dir" style="margin:0 0 10px" target="_blank" rel="noopener" href="${mapsURL(a.address)}">📍 Directions to ${esc(a.address)}</a>`:''}
       <div class="btn2"><button class="btn warn" data-act="issue" data-id="${a.id}">Log Issue</button><button class="btn go" data-act="finish" data-id="${a.id}">Finish House</button></div>`;
   } else html+=`<button class="btn big" data-act="start">Start House</button>`;
   const wk=weekPay(weekRange());html+=bonusTracker(wk.n)+statStrip('Today',totals(byDay(k)))+statStrip('This week',wk);
@@ -272,8 +279,11 @@ function rPay(){
   const reg=l.filter(h=>!isLong(h)),lng=l.filter(isLong),miss=l.filter(h=>!hasFt(h)).length;
   const extraFt=num(lng.reduce((a,h)=>a+(+h.cableFt-S.cutoff),0)),longRate=S.longRate>0?S.longRate:S.base;
   const days=[...new Set(l.map(h=>h.date))].sort();
-  let html=`<div class="seg"><button data-act="pm-week" class="${payMode==='week'?'on':''}">Week</button><button data-act="pm-month" class="${payMode==='month'?'on':''}">Month</button></div>
+  const nc=nextCheck();let html='';
+  if(nc&&showPay()){const np=weekPay(nc.r);html+=`<button class="card" data-act="gotoweek" data-w="${nc.r[0]}" style="border:2px solid var(--acc)"><div class="lbl">NEXT PAYCHECK · ${parseKey(nc.pd).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'}).toUpperCase()}</div><div style="font-size:28px;font-weight:800;margin:4px 0 2px">${money(np.pay)}</div><div class="muted sm">For work week <b style="color:var(--ink)">${shortDate(nc.r[0])} – ${shortDate(nc.r[1])}</b></div></button>`}
+  html+=`<div class="seg"><button data-act="pm-week" class="${payMode==='week'?'on':''}">Week</button><button data-act="pm-month" class="${payMode==='month'?'on':''}">Month</button></div>
   <div class="mhd"><button class="sm" data-act="payprev">‹</button><h2 class="sm" style="font-size:17px">${payLabel(r)}</h2><button class="sm" data-act="paynext"${payOff>=0?' disabled style="opacity:.35"':''}>›</button></div>`;
+  if(payMode==='week')html+=`<p class="muted sm center" style="margin:-4px 0 6px">💵 Paid on <b>${parseKey(payDateFor(r[0])).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})}</b>${payDateFor(r[0])<dkey(new Date())?' (already paid)':''}</p>`;
   if(!showPay())html+=`<div class="paybig"><p style="margin:0 0 10px;font-weight:700">Add your pay rates to see your pay</p><button class="btn go" data-act="rates" style="margin:0">Set pay rates</button></div>`;
   else html+=`<div class="paybig"><div class="muted sm" style="font-weight:700">ESTIMATED PAY</div><div class="amt">${money(t.pay)}</div><div class="muted sm">${hs(t.n)} · ${t.ft} ft</div></div>
   <div class="plist">
@@ -296,6 +306,10 @@ function openRates(back){
   <label>Long run starts over (feet)<input inputmode="numeric" data-s="cutoff" value="${S.cutoff||''}"></label>
   <label>Pay per long-run house ($)<input inputmode="decimal" data-s="longRate" value="${S.longRate||''}" placeholder="Leave blank if same as regular"></label>
   <label>Extra pay per foot over the cutoff ($)<input inputmode="decimal" data-s="perFt" value="${S.perFt||''}" placeholder="Optional"></label>
+  <h3>Paycheck</h3>
+  <label>Payday<select data-s="payday">${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>`<option value="${i}"${S.payday===i?' selected':''}>${d}</option>`).join('')}</select></label>
+  <label>Paid how far behind?<select data-s="lag">${[1,2,3].map(n=>`<option value="${n}"${S.lag===n?' selected':''}>${n} week${n>1?'s':''} behind</option>`).join('')}</select></label>
+  <p class="muted sm">Example: 2 weeks behind = work week ending Sunday gets paid the Friday after next.</p>
   <h3>Weekly bonus</h3>
   <div class="two"><label>Houses<input inputmode="numeric" data-s="b1n" value="${S.b1n||''}"></label><label>Bonus %<input inputmode="decimal" data-s="b1p" value="${S.b1p||''}"></label></div>
   <div class="two" style="margin-top:12px"><label>Houses<input inputmode="numeric" data-s="b2n" value="${S.b2n||''}"></label><label>Bonus %<input inputmode="decimal" data-s="b2p" value="${S.b2p||''}"></label></div>
@@ -337,6 +351,7 @@ function openHouse(id,back,quick){
   sheet({title:quick?`House ${hNum(h)} started ${fmtT(h.start)}`:hLabel(h),self:()=>openHouse(id,back),back,html:`
     <label>Work order #<input id="f-wo" value="${esc(h.workOrder)}" autocomplete="off"></label>
     <label>Address<input id="f-addr" value="${esc(h.address)}" placeholder="123 Main St" autocomplete="off"></label>
+    <a class="dir" id="f-dir" target="_blank" rel="noopener" href="${h.address?mapsURL(h.address):'#'}"${h.address?'':' hidden'}>📍 Directions</a>
     <div class="two"><label>Start time<input type="time" id="f-st" value="${toHM(h.start)}"></label>
     ${h.end?`<label>Finish time<input type="time" id="f-en" value="${toHM(h.end)}"></label>`:`<label>Finish time<input value="Still working" disabled></label>`}</div>
     <label>Drop type</label>${dropChips(h)}
@@ -348,7 +363,7 @@ function openHouse(id,back,quick){
     <button class="btn danger" id="f-del">Delete house</button>`,
   mount(){
     const on=(s,f)=>{const el=$(s);if(el)el.addEventListener('input',e=>{f(e.target.value);saveH(h)})};
-    on('#f-addr',v=>h.address=v.trim());on('#f-wo',v=>h.workOrder=v.trim());
+    on('#f-addr',v=>{h.address=v.trim();const d=$('#f-dir');d.hidden=!h.address;d.href=h.address?mapsURL(h.address):'#'});on('#f-wo',v=>h.workOrder=v.trim());
     on('#f-st',v=>{const t=fromHM(h.date,v);if(t)h.start=t});
     on('#f-en',v=>{const t=fromHM(h.date,v);if(t)h.end=t});
     on('#f-ft',v=>h.cableFt=v.trim()===''?null:parseFloat(v));
@@ -467,6 +482,7 @@ document.addEventListener('click',e=>{
     case 'pm-month':payMode='month';payOff=0;render();break;
     case 'payprev':payOff--;render();break;
     case 'paynext':if(payOff<0)payOff++;render();break;
+    case 'gotoweek':{payMode='week';const cur=parseKey(weekRange()[0]),w=parseKey(t.dataset.w);payOff=Math.round((w-cur)/(7*86400000));render();break}
     case 'export':exportData();break;
   }return}
   if(t.dataset.house)return openHouse(t.dataset.house,back);

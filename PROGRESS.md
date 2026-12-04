@@ -14,6 +14,8 @@ Built and tested on an iPhone 14-size screen. Ready for AJ to review.
 - Calendar: house count per day, red dot for open issues, tap a day for full history, add a forgotten house
 - Pay page: week/month view, past periods, regular vs long-run breakdown, drop type totals, missing-length warning
 - Pay rates: per house, long-run cutoff (ft), long-run rate, optional extra per foot
+- Paycheck timing: payday + how many weeks behind (default Friday, 2 weeks); Pay page shows "Next paycheck" card (date, which work week, amount) and "Paid on" date for each week
+- Directions button (Google Maps) on the house details and the active house card when an address is entered; adds ", Pocatello, ID" if no city is in the address
 - Text summaries: day and pay period
 - Weekly bonus tracker: 8 houses = 10%, 12+ = 20% (editable in Pay rates); progress bar on Today and Pay, pop-up alert when a tier is hit, bonus included in pay totals and summaries
 - Backup and restore (includes photos)
