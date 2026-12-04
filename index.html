@@ -178,7 +178,8 @@ const hLabel=h=>`House ${hNum(h)}`+(h.address?` · ${h.address}`:'');
 const mapsURL=a=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a.includes(',')?a:a+', Pocatello, ID');
 const issueTimes=i=>{const r=i.resolvedAt;return `Logged ${fmtT(i.time)}`+(r?` · Resolved ${dkey(r)!==dkey(i.time)?shortDate(dkey(r))+' ':''}${fmtT(r)} (${fmtDur(r-i.time)})`:(i.resolved?' · Resolved':' · Not resolved yet'))};
 const showPay=()=>S.base>0||S.longRate>0;
-function payFor(h){if(!hasFt(h))return S.base;const ft=+h.cableFt;if(ft>S.cutoff){let p=S.longRate>0?S.longRate:S.base;return p+(ft-S.cutoff)*S.perFt}return S.base}
+const hasPO=h=>h.payOverride!=null&&h.payOverride!==''&&!isNaN(h.payOverride);
+function payFor(h){if(hasPO(h))return +h.payOverride;if(!hasFt(h))return S.base;const ft=+h.cableFt;if(ft>S.cutoff){let p=S.longRate>0?S.longRate:S.base;return p+(ft-S.cutoff)*S.perFt}return S.base}
 function totals(list){const d=list.filter(h=>h.end);return{n:d.length,ft:num(d.reduce((a,h)=>a+(hasFt(h)?+h.cableFt:0),0)),pay:d.reduce((a,h)=>a+payFor(h),0),long:d.filter(h=>hasFt(h)&&+h.cableFt>S.cutoff).length}}
 function weekRange(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()-S.weekStart+7)%7));const e=new Date(x);e.setDate(e.getDate()+6);return[dkey(x),dkey(e)]}
 const inRange=(k,[a,b])=>k>=a&&k<=b;
@@ -211,7 +212,7 @@ const openCount=list=>list.reduce((a,h)=>a+h.issues.filter(i=>!i.resolved).lengt
 
 /* ---------- pieces ---------- */
 const statStrip=(label,t)=>`<div class="stats"><div class="sl">${label}</div><div><b>${t.n}</b><small>houses</small></div><div><b>${t.ft}</b><small>feet</small></div>${showPay()?`<div><b>${money(t.pay)}</b><small>pay</small></div>`:`<div><b>${t.long}</b><small>long runs</small></div>`}</div>`;
-const houseRow=h=>`<button class="hrow" data-house="${h.id}"><div class="hr-main"><div class="addr1">${esc(hLabel(h))}</div><div class="sm" style="margin-top:2px">⏱ <b>${fmtDur((h.end||Date.now())-h.start)}</b> <span class="muted">at house</span></div><div class="muted sm">${fmtT(h.start)} – ${h.end?fmtT(h.end):'now'}${h.workOrder?' · WO '+esc(h.workOrder):''}</div>${h.notes?`<div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📝 ${esc(h.notes)}</div>`:''}</div><div class="hr-side"><div>${hasFt(h)?h.cableFt+' ft':'— ft'}</div>${h.dropType?`<span class="tag dtag">${h.dropType.toUpperCase()}</span>`:''}${hasFt(h)&&+h.cableFt>S.cutoff?'<span class="tag long">LONG RUN</span>':''}${h.issues.length?`<span class="tag ${openCount([h])?'red':'ok'}">${h.issues.length} ISSUE${h.issues.length>1?'S':''}</span>`:''}</div></button>`;
+const houseRow=h=>`<button class="hrow" data-house="${h.id}"><div class="hr-main"><div class="addr1">${esc(hLabel(h))}</div><div class="sm" style="margin-top:2px">⏱ <b>${fmtDur((h.end||Date.now())-h.start)}</b> <span class="muted">at house</span></div><div class="muted sm">${fmtT(h.start)} – ${h.end?fmtT(h.end):'now'}${h.workOrder?' · WO '+esc(h.workOrder):''}</div>${h.notes?`<div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📝 ${esc(h.notes)}</div>`:''}</div><div class="hr-side"><div>${hasFt(h)?h.cableFt+' ft':'— ft'}</div>${hasPO(h)?`<span class="tag long">PAY ${money(+h.payOverride)}</span>`:''}${h.dropType?`<span class="tag dtag">${h.dropType.toUpperCase()}</span>`:''}${hasFt(h)&&+h.cableFt>S.cutoff?'<span class="tag long">LONG RUN</span>':''}${h.issues.length?`<span class="tag ${openCount([h])?'red':'ok'}">${h.issues.length} ISSUE${h.issues.length>1?'S':''}</span>`:''}</div></button>`;
 const issueRow=(h,i,showHouse)=>`<button class="irow" data-issue="${h.id}|${i.id}"><span class="tag ${i.resolved?'ok':'red'}">${i.resolved?'FIXED':'OPEN'}</span><div class="ir-main"><b>${esc(i.cat||'Issue')}</b>${i.note?`<div class="sm">${esc(i.note.slice(0,90))}</div>`:''}${i.fix?`<div class="sm fix">Fix: ${esc(i.fix.slice(0,90))}</div>`:''}<div class="muted sm">⏱ ${issueTimes(i)}</div>${showHouse?`<div class="muted sm">${shortDate(h.date)} · ${esc(hLabel(h))}</div>`:''}</div></button>`;
 
 /* ---------- views ---------- */
@@ -279,7 +280,7 @@ function payLabel(r){if(payMode==='month')return parseKey(r[0]).toLocaleDateStri
 function rPay(){
   const r=payRange(),l=H.filter(h=>h.end&&inRange(h.date,r)),t=periodPay(r);
   const isLong=h=>hasFt(h)&&+h.cableFt>S.cutoff;
-  const reg=l.filter(h=>!isLong(h)),lng=l.filter(isLong),miss=l.filter(h=>!hasFt(h)).length;
+  const adj=l.filter(hasPO),nl=l.filter(h=>!hasPO(h)),reg=nl.filter(h=>!isLong(h)),lng=nl.filter(isLong),miss=nl.filter(h=>!hasFt(h)).length;
   const extraFt=num(lng.reduce((a,h)=>a+(+h.cableFt-S.cutoff),0)),longRate=S.longRate>0?S.longRate:S.base;
   const days=[...new Set(l.map(h=>h.date))].sort();
   const nc=nextCheck();let html='';
@@ -292,6 +293,7 @@ function rPay(){
   <div class="plist">
    <div class="pl"><span>Regular houses: ${reg.length} × ${money(S.base)}</span><b>${money(reg.length*S.base)}</b></div>
    <div class="pl"><span>Long runs (over ${S.cutoff} ft): ${lng.length} × ${money(longRate)}</span><b>${money(lng.length*longRate)}</b></div>
+   ${adj.length?`<div class="pl"><span>Adjusted pay (split/partial): ${adj.length}</span><b>${money(adj.reduce((a,h)=>a+ +h.payOverride,0))}</b></div>`:''}
    ${S.perFt>0?`<div class="pl"><span>Extra feet: ${extraFt} × ${money(S.perFt)}</span><b>${money(extraFt*S.perFt)}</b></div>`:''}
    ${payMode==='week'?`<div class="pl"><span>Weekly bonus (${hs(t.n)} → ${t.pct}%)</span><b class="${t.bonus?'gt':''}">${money(t.bonus)}</b></div>`:`<div class="pl"><span>Weekly bonuses earned</span><b class="${t.bonus?'gt':''}">${money(t.bonus)}</b></div>`}
    <div class="pl"><span><b>Total</b></span><b>${money(t.pay)}</b></div></div>`;
@@ -360,6 +362,7 @@ function openHouse(id,back,quick){
     <p class="sm" id="f-dur" style="margin:8px 0 0">⏱ Time at house: <b>${fmtDur((h.end||Date.now())-h.start)}</b></p>
     <label>Drop type</label>${dropChips(h)}
     <label>Fiber drop length (feet)<input id="f-ft" inputmode="decimal" value="${hasFt(h)?h.cableFt:''}" placeholder="Add when done"></label>
+    <label>Pay for this house ($)<input id="f-po" inputmode="decimal" value="${hasPO(h)?h.payOverride:''}" placeholder="Leave blank for normal pay (${money(payFor({...h,payOverride:null}))})"></label>
     <label>Notes<textarea id="f-notes" rows="3" placeholder="Anything to remember about this house">${esc(h.notes)}</textarea></label>
     <div class="sec-hd"><h3>Issues</h3><button class="sm" data-act="issue" data-id="${h.id}">+ Log Issue</button></div>
     ${h.issues.map(i=>issueRow(h,i,false)).join('')||'<p class="muted sm">No issues on this house.</p>'}
@@ -373,6 +376,7 @@ function openHouse(id,back,quick){
     const updDur=()=>{const d=$('#f-dur');if(d)d.innerHTML=`⏱ Time at house: <b>${fmtDur((h.end||Date.now())-h.start)}</b>`};['#f-st','#f-en'].forEach(x=>{const el=$(x);if(el)el.addEventListener('input',updDur)});
     on('#f-ft',v=>h.cableFt=v.trim()===''?null:parseFloat(v));
     on('#f-notes',v=>h.notes=v);
+    on('#f-po',v=>h.payOverride=v.trim()===''?null:parseFloat(v));
     $('#f-del').onclick=async()=>{if(!confirm('Delete this house and its issues?'))return;H=H.filter(x=>x!==h);await dbDel('houses',h.id);for(const i of h.issues)if(i.photo)await dbDel('photos',i.id);toast('House deleted');done()};
     bindDrop(h,true);
     if(quick)$('#f-addr').focus();
@@ -386,12 +390,13 @@ function openFinish(id){
     <label>Drop type</label>${dropChips(h)}
     <label>Fiber drop length (feet)<input id="x-ft" class="huge" inputmode="decimal" value="${hasFt(h)?h.cableFt:''}" placeholder="0"></label>
     <p class="muted sm" id="x-pay"></p>
+    <label>Pay for this house ($)<input id="x-po" inputmode="decimal" value="${hasPO(h)?h.payOverride:''}" placeholder="Leave blank for normal pay"></label>
     <label>Notes<textarea id="x-notes" rows="2">${esc(h.notes)}</textarea></label>
     <button class="btn go" id="x-save">Finish House</button>`,
   mount(){
-    const upd=()=>{const v=parseFloat($('#x-ft').value);const tmp={...h,cableFt:isNaN(v)?null:v};$('#x-pay').textContent=(hasFt(tmp)&&v>S.cutoff?`Long run (over ${S.cutoff} ft)`:'')+(showPay()?` · ${money(payFor(tmp))}`:'')};
-    $('#x-ft').oninput=upd;upd();const tmpD={dropType:h.dropType};bindDrop(tmpD,false);
-    $('#x-save').onclick=()=>{const before=weekPay(weekRange()).n;const v=$('#x-ft').value.trim();h.cableFt=v===''?null:parseFloat(v);h.notes=$('#x-notes').value;h.dropType=tmpD.dropType;h.end=end;saveH(h);closeSheet();const after=weekPay(weekRange()).n,hit=[[S.b1n,S.b1p],[S.b2n,S.b2p]].find(([n])=>n>0&&before<n&&after>=n);
+    const upd=()=>{const v=parseFloat($('#x-ft').value);const po=$('#x-po').value.trim(),tmp={...h,cableFt:isNaN(v)?null:v,payOverride:po===''?null:parseFloat(po)};$('#x-pay').textContent=(hasFt(tmp)&&v>S.cutoff?`Long run (over ${S.cutoff} ft)`:'')+(showPay()?` · ${money(payFor(tmp))}`:'')};
+    $('#x-ft').oninput=upd;$('#x-po').oninput=upd;upd();const tmpD={dropType:h.dropType};bindDrop(tmpD,false);
+    $('#x-save').onclick=()=>{const before=weekPay(weekRange()).n;const v=$('#x-ft').value.trim();h.cableFt=v===''?null:parseFloat(v);h.notes=$('#x-notes').value;const po=$('#x-po').value.trim();h.payOverride=po===''?null:parseFloat(po);h.dropType=tmpD.dropType;h.end=end;saveH(h);closeSheet();const after=weekPay(weekRange()).n,hit=[[S.b1n,S.b1p],[S.b2n,S.b2p]].find(([n])=>n>0&&before<n&&after>=n);
       if(hit)bigAlert(`🎉 ${hit[0]} houses this week!`,`${hit[1]}% bonus unlocked`);else toast(`Done · ${hasFt(h)?h.cableFt+' ft':'no length'}${showPay()?' · '+money(payFor(h)):''}`)};
   }});
 }
@@ -451,7 +456,7 @@ function compress(file){return new Promise((res,rej)=>{const img=new Image(),u=U
 function daySummary(k){
   const l=byDay(k),t=totals(l),d=DAYS[k]||{};
   let s=`${longDate(k)}\n`;if(d.in)s+=`Start ${fmtT(d.in)}${d.out?` · End ${fmtT(d.out)}`:''}\n`;
-  l.forEach(h=>{s+=`• ${fmtT(h.start)}–${h.end?fmtT(h.end):'…'} (${fmtDur((h.end||Date.now())-h.start)})  House ${hNum(h)}${h.workOrder?` (WO ${h.workOrder})`:''} — ${h.dropType?h.dropType+' ':''}${hasFt(h)?h.cableFt:'?'} ft${hasFt(h)&&+h.cableFt>S.cutoff?' LONG':''}${h.issues.length?` ⚠${h.issues.length}`:''}\n`});
+  l.forEach(h=>{s+=`• ${fmtT(h.start)}–${h.end?fmtT(h.end):'…'} (${fmtDur((h.end||Date.now())-h.start)})  House ${hNum(h)}${h.workOrder?` (WO ${h.workOrder})`:''} — ${h.dropType?h.dropType+' ':''}${hasFt(h)?h.cableFt:'?'} ft${hasFt(h)&&+h.cableFt>S.cutoff?' LONG':''}${hasPO(h)?` (pay ${money(+h.payOverride)})`:''}${h.issues.length?` ⚠${h.issues.length}`:''}\n`});
   if(d.note&&d.note.trim())s+=`Notes: ${d.note.trim()}\n`;
   return s+`Total: ${hs(t.n)} · ${t.ft} ft${showPay()?' · '+money(t.pay):''}\n`;
 }
