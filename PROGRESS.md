@@ -20,6 +20,7 @@ Built and tested on an iPhone 14-size screen. Ready for AJ to review.
 - Directions button (Google Maps) on the house details and the active house card when an address is entered; adds ", Pocatello, ID" if no city is in the address
 - Text summaries: day and pay period
 - Weekly bonus tracker: 8 houses = 10%, 12+ = 20% (editable in Pay rates); progress bar on Today and Pay, pop-up alert when a tier is hit, bonus included in pay totals and summaries
+- Day notes (Dec 4): Notes box in the calendar day pop-up, saved per day, included in the day text summary; house notes now preview on house rows
 - Backup and restore (includes photos)
 - Swipe left/right between pages
 - Works offline after first load (service worker); data stored on the phone only (IndexedDB)
