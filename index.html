@@ -351,9 +351,9 @@ function addPast(k){
 function openHouse(id,back,quick){
   const h=H.find(x=>x.id===id);if(!h)return closeSheet();
   sheet({title:quick?`House ${hNum(h)} started ${fmtT(h.start)}`:hLabel(h),self:()=>openHouse(id,back),back,html:`
-    <label>Work order #<input id="f-wo" value="${esc(h.workOrder)}" autocomplete="off"></label>
     <label>Address<input id="f-addr" value="${esc(h.address)}" placeholder="123 Main St" autocomplete="off"></label>
     <a class="dir" id="f-dir" target="_blank" rel="noopener" href="${h.address?mapsURL(h.address):'#'}"${h.address?'':' hidden'}>📍 Directions</a>
+    <label>Work order #<input id="f-wo" value="${esc(h.workOrder)}" autocomplete="off"></label>
     <div class="two"><label>Start time<input type="time" id="f-st" value="${toHM(h.start)}"></label>
     ${h.end?`<label>Finish time<input type="time" id="f-en" value="${toHM(h.end)}"></label>`:`<label>Finish time<input value="Still working" disabled></label>`}</div>
     <label>Drop type</label>${dropChips(h)}
@@ -372,7 +372,7 @@ function openHouse(id,back,quick){
     on('#f-notes',v=>h.notes=v);
     $('#f-del').onclick=async()=>{if(!confirm('Delete this house and its issues?'))return;H=H.filter(x=>x!==h);await dbDel('houses',h.id);for(const i of h.issues)if(i.photo)await dbDel('photos',i.id);toast('House deleted');done()};
     bindDrop(h,true);
-    if(quick)$('#f-wo').focus();
+    if(quick)$('#f-addr').focus();
   }});
 }
 function openFinish(id){
