@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cable Log">
+<meta name="theme-color" content="#f2f3f5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Cable Log</title>
+<style>
+:root{--bg:#f2f3f5;--card:#fff;--ink:#14161a;--muted:#6b7280;--line:#e3e5e9;--acc:#ff6b00;--go:#12a150;--red:#dc2626;--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:rgba(242,243,245,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 10px) 18px 8px}
+.top h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px}
+main{padding:4px 16px calc(100px + var(--sb))}
+.date{margin:0 0 10px;color:var(--muted);font-weight:600}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.btn{display:block;width:100%;padding:16px;border-radius:14px;font-weight:700;font-size:18px;text-align:center;margin:10px 0;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.big{background:var(--acc);color:#fff;border:0;font-size:26px;padding:34px 16px;border-radius:20px;box-shadow:0 6px 18px rgba(255,107,0,.3)}
+.btn.go{background:var(--go);color:#fff;border:0}
+.btn.warn{background:#fff4ec;color:#b84d00;border:1px solid #ffd2b0}
+.btn.danger{color:var(--red)}
+.btn2{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.btn2 .btn{margin:0 0 10px}
+.sm{font-size:14px}
+button.sm{background:var(--card);border:1px solid var(--line);padding:7px 12px;border-radius:10px;font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)}
+.dayrow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line);margin-bottom:10px}
+.card.active{border:2px solid var(--acc)}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--acc)}
+.addr{font-size:21px;font-weight:700;margin:4px 0 8px}
+.row{display:flex;justify-content:space-between;align-items:baseline;color:var(--muted)}
+.timer{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink);font-size:22px}
+.stats{display:grid;grid-template-columns:84px 1fr 1fr 1fr;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.stats .sl{font-weight:700;font-size:14px;color:var(--muted)}
+.stats b{display:block;font-size:19px}.stats small{color:var(--muted);font-size:12px}
+h3{margin:20px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.hrow,.irow{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.irow{align-items:flex-start}
+.hr-main,.ir-main{flex:1;min-width:0}.addr1{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-side{text-align:right;font-weight:700;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;letter-spacing:.04em;white-space:nowrap}
+.tag.red{background:#fde8e8;color:var(--red)}.tag.ok{background:#e3f6ea;color:var(--go)}.tag.long{background:#fff0e3;color:#b84d00}
+.iss-badge{margin-top:8px;color:var(--red);font-weight:700;font-size:14px}
+.fix{color:var(--go)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--sb));z-index:10}
+.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);padding:4px}
+.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--acc)}
+#nb{position:absolute;top:0;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
+.mhd{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}.mhd h2{margin:0;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.wk div{text-align:center;font-size:12px;color:var(--muted);font-weight:700;padding-bottom:4px}
+.cd{position:relative;aspect-ratio:1/1.15;background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 0;font-size:15px}
+.cd.today{border:2px solid var(--acc)}
+.cd b{margin-top:3px;background:var(--acc);color:#fff;font-size:12px;min-width:20px;height:20px;line-height:20px;border-radius:10px;padding:0 5px}
+.cd i,.lg-d{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.lg-d{position:static;display:inline-block}
+.lg-n{display:inline-block;background:var(--acc);color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
+label{display:block;font-weight:600;font-size:14px;color:var(--muted);margin:12px 0}
+input,textarea,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid #d5d8de;border-radius:12px;padding:13px 12px;-webkit-appearance:none;appearance:none}
+input[type=search]{margin:0 0 10px}
+input[type=time]{min-height:50px}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
+.huge{font-size:32px;font-weight:800;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two label{margin:0}
+.toggle{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:17px}
+.toggle input{width:26px;height:26px;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--go)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{padding:9px 12px;border-radius:20px;background:#fff;border:1px solid #d5d8de;font-size:15px;font-weight:600}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.chip.dt.on{background:var(--acc);border-color:var(--acc)}
+.tag.dtag{background:#eef0f3;color:#374151}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e4e6ea;border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{padding:8px;border-radius:8px;font-weight:600;font-size:15px}.seg .on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.photo img{width:100%;border-radius:12px;margin-top:8px}
+.sec-hd{display:flex;justify-content:space-between;align-items:center}.sec-hd h3{margin:16px 0 8px}
+.big-time{font-size:20px;font-weight:700;margin:12px 0}
+.center{text-align:center}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 24px);background:var(--bg);border-radius:18px 18px 0 0;z-index:21;display:flex;flex-direction:column;box-shadow:0 -6px 30px rgba(0,0,0,.15)}
+.sheet-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-hd h2{margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet-x{color:var(--acc);font-weight:700;font-size:17px;padding:4px 6px}
+#sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 16px calc(30px + var(--sb));flex:1}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--sb));transform:translateX(-50%) translateY(20px);background:#14161a;color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;font-size:15px;opacity:0;transition:.25s;z-index:30;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.paybig{background:var(--card);border:2px solid var(--go);border-radius:16px;padding:18px;text-align:center;margin:10px 0}
+.paybig .amt{font-size:40px;font-weight:800;color:var(--go);letter-spacing:-1px}
+.pl{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}
+.pl:last-child{border-bottom:0}.pl b{white-space:nowrap}
+.plist{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 14px;margin:10px 0}
+.warnline{color:#b84d00;font-weight:600;font-size:14px;margin:8px 0}
+.bonus{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.bt{display:flex;justify-content:space-between;font-weight:700;font-size:15px}.bt .sl{color:var(--muted)}
+.bar{position:relative;height:14px;background:#e9ebef;border-radius:7px;margin:10px 0 4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--acc),var(--go));border-radius:7px;transition:width .4s}
+.bar s{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.bl{position:relative;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600;height:16px}
+.alert{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}.alert>div{background:#fff;border-radius:20px;padding:28px 22px 18px;text-align:center;width:100%;max-width:340px;color:var(--go)}
+.bm{margin-top:8px;font-size:15px}.gt{color:var(--go)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><h1 id="title">Today</h1></header>
+<main>
+  <section id="v-today"></section>
+  <section id="v-cal" hidden></section>
+  <section id="v-pay" hidden></section>
+  <section id="v-issues" hidden></section>
+  <section id="v-set" hidden></section>
+</main>
+<nav class="tabs">
+  <button data-v="today" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
+  <button data-v="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+  <button data-v="pay"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Pay</button>
+  <button data-v="issues"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.3"/></svg>Issues<span id="nb" hidden></span></button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+</nav>
+<div id="scrim" hidden></div>
+<div id="sheet" hidden><div class="sheet-hd"><h2 id="sheet-title"></h2><button id="sheet-x">Done</button></div><div id="sheet-body"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtT=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'—';
+const fmtDur=ms=>{if(ms==null||ms<0)return '—';const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
+const money=n=>'$'+(Math.round(n*100)/100).toFixed(2);
+const num=n=>Math.round(n*10)/10;
+const hs=n=>n+(n===1?' house':' houses');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const toHM=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fromHM=(k,hm)=>{if(!hm)return null;const[h,m]=hm.split(':').map(Number);const d=parseKey(k);d.setHours(h,m,0,0);return d.getTime()};
+const longDate=k=>parseKey(k).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+const shortDate=k=>parseKey(k).toLocaleDateString([],{weekday:'short',month:'numeric',day:'numeric'});
+const hasFt=h=>h.cableFt!=null&&h.cableFt!==''&&!isNaN(h.cableFt);
+
+const CATS=["Conduit not where map shows","Conduit blocked / damaged","Needed 811 locates / pothole","Digging / boring problem","Light level / power meter fail","Splice problem","ONT / NID box placement","Customer not home / no access","Equipment or tools","Waiting on supervisor","Safety","Other"];
+const DROPS=['Aerial','Buried','Conduit'];
+const dropChips=h=>`<div class="chips">${DROPS.map(d=>`<button class="chip dt${h.dropType===d?' on':''}" data-dt="${d}">${d}</button>`).join('')}</div>`;
+function bindDrop(h,save){document.querySelectorAll('#sheet .chip.dt').forEach(c=>c.onclick=()=>{h.dropType=h.dropType===c.dataset.dt?'':c.dataset.dt;document.querySelectorAll('#sheet .chip.dt').forEach(x=>x.classList.toggle('on',x.dataset.dt===h.dropType));save&&saveH(h)})}
+const DEF={base:0,cutoff:150,longRate:0,perFt:0,weekStart:1,b1n:8,b1p:10,b2n:12,b2p:20};
+
+/* ---------- storage (IndexedDB, on this phone only) ---------- */
+let db;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('cablelog',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('houses',{keyPath:'id'});d.createObjectStore('photos');d.createObjectStore('kv')};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const req=(store,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)});
+const dbAll=s=>req(s,'readonly',o=>o.getAll());
+const dbGet=(s,k)=>req(s,'readonly',o=>o.get(k));
+const dbPut=(s,v,k)=>req(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k));
+const dbDel=(s,k)=>req(s,'readwrite',o=>o.delete(k));
+
+/* ---------- state ---------- */
+let H=[],S={...DEF},DAYS={},view='today',issueFilter='open',issueQ='',payMode='week',payOff=0;
+const VIEWS=['today','cal','pay','issues','set'];
+let calMonth=new Date();calMonth.setDate(1);
+const saveH=h=>dbPut('houses',h);
+const saveS=()=>dbPut('kv',S,'settings');
+const saveDays=()=>dbPut('kv',DAYS,'days');
+const active=()=>H.find(h=>!h.end);
+const byDay=k=>H.filter(h=>h.date===k).sort((a,b)=>a.start-b.start);
+const hNum=h=>byDay(h.date).indexOf(h)+1;
+const hLabel=h=>`House ${hNum(h)}`+(h.address?` · ${h.address}`:'');
+const showPay=()=>S.base>0||S.longRate>0;
+function payFor(h){if(!hasFt(h))return S.base;const ft=+h.cableFt;if(ft>S.cutoff){let p=S.longRate>0?S.longRate:S.base;return p+(ft-S.cutoff)*S.perFt}return S.base}
+function totals(list){const d=list.filter(h=>h.end);return{n:d.length,ft:num(d.reduce((a,h)=>a+(hasFt(h)?+h.cableFt:0),0)),pay:d.reduce((a,h)=>a+payFor(h),0),long:d.filter(h=>hasFt(h)&&+h.cableFt>S.cutoff).length}}
+function weekRange(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()-S.weekStart+7)%7));const e=new Date(x);e.setDate(e.getDate()+6);return[dkey(x),dkey(e)]}
+const inRange=(k,[a,b])=>k>=a&&k<=b;
+const bonusPct=n=>(S.b2n>0&&n>=S.b2n)?S.b2p:(S.b1n>0&&n>=S.b1n)?S.b1p:0;
+function weekPay(r){const t=totals(H.filter(h=>inRange(h.date,r))),pct=bonusPct(t.n),bonus=t.pay*pct/100;return{...t,base:t.pay,pct,bonus,pay:t.pay+bonus}}
+function periodPay(r){
+  if(payMode!=='month')return weekPay(r);
+  const t=totals(H.filter(h=>inRange(h.date,r)));let bonus=0;
+  const d=parseKey(r[0]);const ws=parseKey(weekRange(d)[0]);if(dkey(ws)<r[0])ws.setDate(ws.getDate()+7);
+  for(;dkey(ws)<=r[1];ws.setDate(ws.getDate()+7)){const wr=weekRange(ws);bonus+=weekPay(wr).bonus}
+  return{...t,base:t.pay,pct:null,bonus,pay:t.pay+bonus};
+}
+function bonusTracker(n){
+  if(!(S.b1n>0))return '';
+  const max=Math.max(S.b2n||0,S.b1n),pct=Math.min(100,n/max*100),m1=S.b1n/max*100;
+  let msg;
+  if(n<S.b1n)msg=`<b>${S.b1n-n} more</b> for ${S.b1p}% bonus`;
+  else if(S.b2n>0&&n<S.b2n)msg=`<b class="gt">${S.b1p}% bonus unlocked</b> · <b>${S.b2n-n} more</b> for ${S.b2p}%`;
+  else msg=`<b class="gt">🎉 ${bonusPct(n)}% bonus unlocked!</b>`;
+  return `<div class="bonus"><div class="bt"><span class="sl">Weekly bonus</span><span>${hs(n)}</span></div>
+  <div class="bar"><i style="width:${pct}%"></i><s style="left:${m1}%"></s></div>
+  <div class="bl"><span>0</span><span style="position:absolute;left:${m1}%;transform:translateX(-50%)">${S.b1n} · ${S.b1p}%</span>${S.b2n>0?`<span>${S.b2n} · ${S.b2p}%</span>`:''}</div>
+  <div class="bm">${msg}</div></div>`;
+}
+const openCount=list=>list.reduce((a,h)=>a+h.issues.filter(i=>!i.resolved).length,0);
+
+/* ---------- pieces ---------- */
+const statStrip=(label,t)=>`<div class="stats"><div class="sl">${label}</div><div><b>${t.n}</b><small>houses</small></div><div><b>${t.ft}</b><small>feet</small></div>${showPay()?`<div><b>${money(t.pay)}</b><small>pay</small></div>`:`<div><b>${t.long}</b><small>long runs</small></div>`}</div>`;
+const houseRow=h=>`<button class="hrow" data-house="${h.id}"><div class="hr-main"><div class="addr1">${esc(hLabel(h))}</div><div class="muted sm">${fmtT(h.start)} – ${h.end?fmtT(h.end):'now'} · ${fmtDur((h.end||Date.now())-h.start)}${h.workOrder?' · WO '+esc(h.workOrder):''}</div></div><div class="hr-side"><div>${hasFt(h)?h.cableFt+' ft':'— ft'}</div>${h.dropType?`<span class="tag dtag">${h.dropType.toUpperCase()}</span>`:''}${hasFt(h)&&+h.cableFt>S.cutoff?'<span class="tag long">LONG RUN</span>':''}${h.issues.length?`<span class="tag ${openCount([h])?'red':'ok'}">${h.issues.length} ISSUE${h.issues.length>1?'S':''}</span>`:''}</div></button>`;
+const issueRow=(h,i,showHouse)=>`<button class="irow" data-issue="${h.id}|${i.id}"><span class="tag ${i.resolved?'ok':'red'}">${i.resolved?'FIXED':'OPEN'}</span><div class="ir-main"><b>${esc(i.cat||'Issue')}</b>${i.note?`<div class="sm">${esc(i.note.slice(0,90))}</div>`:''}${i.fix?`<div class="sm fix">Fix: ${esc(i.fix.slice(0,90))}</div>`:''}${showHouse?`<div class="muted sm">${shortDate(h.date)} · ${esc(hLabel(h))}</div>`:''}</div></button>`;
+
+/* ---------- views ---------- */
+function rToday(){
+  const k=dkey(new Date()),a=active(),day=DAYS[k]||{};
+  let html=`<p class="date">${longDate(k)}</p><div class="dayrow">`;
+  if(day.in){html+=`<span>Day started <b>${fmtT(day.in)}</b>${day.out?` · ended <b>${fmtT(day.out)}</b>`:''}</span>`;if(!day.out)html+=`<button class="sm" data-act="dayout">End Day</button>`}
+  else html+=`<span class="muted">Day not started</span><button class="sm" data-act="dayin">Start Day</button>`;
+  html+=`</div>`;
+  if(a){
+    html+=`<button class="card active" data-house="${a.id}"><div class="lbl">ON A HOUSE${a.date!==k?' · STARTED '+shortDate(a.date).toUpperCase():''}</div>
+      <div class="addr">House ${hNum(a)}${a.address?` <span class="muted" style="font-weight:600">· ${esc(a.address)}</span>`:''}</div>
+      <div class="row"><span>Started ${fmtT(a.start)}</span><span class="timer" id="timer">${fmtDur(Date.now()-a.start)}</span></div>
+      ${a.issues.length?`<div class="iss-badge">${a.issues.length} issue${a.issues.length>1?'s':''} logged</div>`:''}</button>
+      <div class="btn2"><button class="btn warn" data-act="issue" data-id="${a.id}">Log Issue</button><button class="btn go" data-act="finish" data-id="${a.id}">Finish House</button></div>`;
+  } else html+=`<button class="btn big" data-act="start">Start House</button>`;
+  const wk=weekPay(weekRange());html+=bonusTracker(wk.n)+statStrip('Today',totals(byDay(k)))+statStrip('This week',wk);
+  const done=byDay(k).filter(h=>h.end);
+  if(done.length)html+=`<h3>Done today</h3>`+done.map(houseRow).join('')+`<button class="btn" data-act="shareday" data-day="${k}">Send today's summary</button>`;
+  $('#v-today').innerHTML=html;
+}
+function rCal(){
+  const y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();
+  const lead=(first.getDay()-S.weekStart+7)%7,names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],today=dkey(new Date());
+  let cells='';for(let i=0;i<lead;i++)cells+='<div></div>';
+  for(let d=1;d<=n;d++){const k=dkey(new Date(y,m,d)),l=byDay(k),oi=openCount(l);
+    cells+=`<button class="cd${k===today?' today':''}" data-day="${k}"><span>${d}</span>${l.length?`<b>${l.length}</b>`:''}${oi?'<i></i>':''}</button>`}
+  const mt=totals(H.filter(h=>h.date.startsWith(`${y}-${pad(m+1)}`)));
+  $('#v-cal').innerHTML=`<div class="mhd"><button class="sm" data-act="prevm">‹ Prev</button><h2>${first.toLocaleDateString([],{month:'long',year:'numeric'})}</h2><button class="sm" data-act="nextm">Next ›</button></div>
+    <div class="grid wk">${[...Array(7)].map((_,i)=>`<div>${names[(i+S.weekStart)%7]}</div>`).join('')}</div><div class="grid">${cells}</div>
+    <p class="muted sm"><span class="lg-n">#</span> houses &nbsp;&nbsp; <span class="lg-d"></span> open issue &nbsp;&nbsp; Tap a day to open it.</p>${statStrip('This month',mt)}`;
+}
+function rIssues(){
+  const all=[];H.forEach(h=>h.issues.forEach(i=>all.push({h,i})));
+  const nOpen=all.filter(x=>!x.i.resolved).length;
+  $('#v-issues').innerHTML=`<input type="search" id="iq" placeholder="Search issues and fixes" value="${esc(issueQ)}">
+    <div class="seg"><button data-act="if-open" class="${issueFilter==='open'?'on':''}">Open (${nOpen})</button><button data-act="if-all" class="${issueFilter==='all'?'on':''}">All (${all.length})</button></div><div id="ilist"></div>`;
+  $('#iq').oninput=e=>{issueQ=e.target.value;rIssueList()};
+  rIssueList();
+}
+function rIssueList(){
+  const all=[];H.forEach(h=>h.issues.forEach(i=>all.push({h,i})));all.sort((a,b)=>b.i.time-a.i.time);
+  const q=issueQ.trim().toLowerCase();
+  const list=all.filter(({h,i})=>(issueFilter==='all'||!i.resolved)&&(!q||[i.cat,i.note,i.fix,h.address,h.workOrder].join(' ').toLowerCase().includes(q)));
+  $('#ilist').innerHTML=list.map(({h,i})=>issueRow(h,i,true)).join('')||`<p class="muted center">${all.length?'Nothing matches.':'No issues logged yet. Use “Log Issue” while on a house.'}</p>`;
+}
+function rSet(){
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  $('#v-set').innerHTML=`<h3>Pay</h3>
+  <button class="btn" data-act="rates">Pay rates</button>
+  <label>Pay week starts on<select data-s="weekStart">${days.map((d,i)=>`<option value="${i}"${S.weekStart===i?' selected':''}>${d}</option>`).join('')}</select></label>
+  <h3>Backup</h3>
+  <button class="btn" data-act="export">Back up all data</button>
+  <label class="btn">Restore from backup<input type="file" accept="application/json,.json" id="imp" hidden></label>
+  <p class="muted sm">Everything saves on this phone only — no signal needed. Back up once a week so nothing is lost if the phone is replaced.</p>`;
+}
+function payRange(){
+  if(payMode==='month'){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+payOff);return[dkey(d),dkey(new Date(d.getFullYear(),d.getMonth()+1,0))]}
+  const d=new Date();d.setDate(d.getDate()+payOff*7);return weekRange(d);
+}
+function payLabel(r){if(payMode==='month')return parseKey(r[0]).toLocaleDateString([],{month:'long',year:'numeric'});
+  const cur=payOff===0?'This week':payOff===-1?'Last week':'';return (cur?cur+' · ':'')+shortDate(r[0])+' – '+shortDate(r[1])}
+function rPay(){
+  const r=payRange(),l=H.filter(h=>h.end&&inRange(h.date,r)),t=periodPay(r);
+  const isLong=h=>hasFt(h)&&+h.cableFt>S.cutoff;
+  const reg=l.filter(h=>!isLong(h)),lng=l.filter(isLong),miss=l.filter(h=>!hasFt(h)).length;
+  const extraFt=num(lng.reduce((a,h)=>a+(+h.cableFt-S.cutoff),0)),longRate=S.longRate>0?S.longRate:S.base;
+  const days=[...new Set(l.map(h=>h.date))].sort();
+  let html=`<div class="seg"><button data-act="pm-week" class="${payMode==='week'?'on':''}">Week</button><button data-act="pm-month" class="${payMode==='month'?'on':''}">Month</button></div>
+  <div class="mhd"><button class="sm" data-act="payprev">‹</button><h2 class="sm" style="font-size:17px">${payLabel(r)}</h2><button class="sm" data-act="paynext"${payOff>=0?' disabled style="opacity:.35"':''}>›</button></div>`;
+  if(!showPay())html+=`<div class="paybig"><p style="margin:0 0 10px;font-weight:700">Add your pay rates to see your pay</p><button class="btn go" data-act="rates" style="margin:0">Set pay rates</button></div>`;
+  else html+=`<div class="paybig"><div class="muted sm" style="font-weight:700">ESTIMATED PAY</div><div class="amt">${money(t.pay)}</div><div class="muted sm">${hs(t.n)} · ${t.ft} ft</div></div>
+  <div class="plist">
+   <div class="pl"><span>Regular houses: ${reg.length} × ${money(S.base)}</span><b>${money(reg.length*S.base)}</b></div>
+   <div class="pl"><span>Long runs (over ${S.cutoff} ft): ${lng.length} × ${money(longRate)}</span><b>${money(lng.length*longRate)}</b></div>
+   ${S.perFt>0?`<div class="pl"><span>Extra feet: ${extraFt} × ${money(S.perFt)}</span><b>${money(extraFt*S.perFt)}</b></div>`:''}
+   ${payMode==='week'?`<div class="pl"><span>Weekly bonus (${hs(t.n)} → ${t.pct}%)</span><b class="${t.bonus?'gt':''}">${money(t.bonus)}</b></div>`:`<div class="pl"><span>Weekly bonuses earned</span><b class="${t.bonus?'gt':''}">${money(t.bonus)}</b></div>`}
+   <div class="pl"><span><b>Total</b></span><b>${money(t.pay)}</b></div></div>`;
+  if(payMode==='week')html+=bonusTracker(t.n);
+  const dc=DROPS.map(d=>[d,l.filter(h=>h.dropType===d)]).filter(x=>x[1].length);
+  if(dc.length)html+=`<div class="plist">${dc.map(([d,a])=>`<div class="pl"><span>${d}: ${a.length} house${a.length>1?'s':''}</span><b>${num(a.reduce((x,h)=>x+(hasFt(h)?+h.cableFt:0),0))} ft</b></div>`).join('')}</div>`;
+  if(miss)html+=`<p class="warnline">⚠ ${miss} house${miss>1?'s are':' is'} missing a drop length — counted as regular.</p>`;
+  html+=`<h3>By day</h3>`+(days.map(k=>{const dt=totals(byDay(k));return `<button class="hrow" data-day="${k}"><div class="hr-main"><div class="addr1">${shortDate(k)}</div><div class="muted sm">${hs(dt.n)} · ${dt.ft} ft${dt.long?' · '+dt.long+' long':''}</div></div><div class="hr-side">${showPay()?money(dt.pay):''}</div></button>`}).join('')||'<p class="muted">No finished houses in this period.</p>');
+  html+=`<button class="btn" data-act="sharepay">Send pay summary</button>${showPay()?'<button class="btn" data-act="rates">Edit pay rates</button>':''}`;
+  $('#v-pay').innerHTML=html;
+}
+function openRates(back){
+  sheet({title:'Pay rates',self:()=>openRates(back),back,html:`
+  <label>Pay per house ($)<input inputmode="decimal" data-s="base" value="${S.base||''}" placeholder="0.00"></label>
+  <label>Long run starts over (feet)<input inputmode="numeric" data-s="cutoff" value="${S.cutoff||''}"></label>
+  <label>Pay per long-run house ($)<input inputmode="decimal" data-s="longRate" value="${S.longRate||''}" placeholder="Leave blank if same as regular"></label>
+  <label>Extra pay per foot over the cutoff ($)<input inputmode="decimal" data-s="perFt" value="${S.perFt||''}" placeholder="Optional"></label>
+  <h3>Weekly bonus</h3>
+  <div class="two"><label>Houses<input inputmode="numeric" data-s="b1n" value="${S.b1n||''}"></label><label>Bonus %<input inputmode="decimal" data-s="b1p" value="${S.b1p||''}"></label></div>
+  <div class="two" style="margin-top:12px"><label>Houses<input inputmode="numeric" data-s="b2n" value="${S.b2n||''}"></label><label>Bonus %<input inputmode="decimal" data-s="b2p" value="${S.b2p||''}"></label></div>
+  <button class="btn go" data-act="done">Save</button>`});
+}
+function render(){
+  const T={today:'Today',cal:'Calendar',pay:'Pay',issues:'Issues',set:'Settings'};$('#title').textContent=T[view];
+  for(const v in T)$('#v-'+v).hidden=v!==view;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  ({today:rToday,cal:rCal,pay:rPay,issues:rIssues,set:rSet})[view]();
+  const n=openCount(H);$('#nb').textContent=n;$('#nb').hidden=!n;
+}
+
+/* ---------- sheet (pop-up panel) ---------- */
+let cur=null,curBack=null;
+const isOpen=()=>!$('#sheet').hidden;
+function sheet({title,html,mount,self,back,doneLabel}){
+  $('#sheet-title').textContent=title;$('#sheet-body').innerHTML=html;$('#sheet-x').textContent=doneLabel||'Done';
+  $('#sheet').hidden=false;$('#scrim').hidden=false;$('#sheet-body').scrollTop=0;cur=self;curBack=back||null;mount&&mount();
+}
+function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;cur=curBack=null;render()}
+function done(){const b=curBack;b?b():closeSheet();render()}
+
+/* ---------- house actions ---------- */
+function startHouse(){
+  if(active())return toast('Finish the current house first');
+  const now=Date.now(),k=dkey(now);
+  if(!DAYS[k]?.in){DAYS[k]={...(DAYS[k]||{}),in:now};saveDays()}
+  const h={id:uid(),date:k,start:now,end:null,address:'',workOrder:'',cableFt:null,notes:'',dropType:'',issues:[]};
+  H.push(h);saveH(h);render();toast('Started at '+fmtT(now));openHouse(h.id,null,true);
+}
+function addPast(k){
+  const s=parseKey(k);s.setHours(9,0,0,0);
+  const h={id:uid(),date:k,start:s.getTime(),end:s.getTime()+3600000,address:'',workOrder:'',cableFt:null,notes:'',issues:[]};
+  H.push(h);saveH(h);openHouse(h.id,isOpen()?cur:null);
+}
+function openHouse(id,back,quick){
+  const h=H.find(x=>x.id===id);if(!h)return closeSheet();
+  sheet({title:quick?`House ${hNum(h)} started ${fmtT(h.start)}`:hLabel(h),self:()=>openHouse(id,back),back,html:`
+    <label>Work order #<input id="f-wo" value="${esc(h.workOrder)}" autocomplete="off"></label>
+    <label>Address<input id="f-addr" value="${esc(h.address)}" placeholder="123 Main St" autocomplete="off"></label>
+    <div class="two"><label>Start time<input type="time" id="f-st" value="${toHM(h.start)}"></label>
+    ${h.end?`<label>Finish time<input type="time" id="f-en" value="${toHM(h.end)}"></label>`:`<label>Finish time<input value="Still working" disabled></label>`}</div>
+    <label>Drop type</label>${dropChips(h)}
+    <label>Fiber drop length (feet)<input id="f-ft" inputmode="decimal" value="${hasFt(h)?h.cableFt:''}" placeholder="Add when done"></label>
+    <label>Notes<textarea id="f-notes" rows="3" placeholder="Anything to remember about this house">${esc(h.notes)}</textarea></label>
+    <div class="sec-hd"><h3>Issues</h3><button class="sm" data-act="issue" data-id="${h.id}">+ Log Issue</button></div>
+    ${h.issues.map(i=>issueRow(h,i,false)).join('')||'<p class="muted sm">No issues on this house.</p>'}
+    <button class="btn go" data-act="done">${quick?'Save — back to work':'Done'}</button>
+    <button class="btn danger" id="f-del">Delete house</button>`,
+  mount(){
+    const on=(s,f)=>{const el=$(s);if(el)el.addEventListener('input',e=>{f(e.target.value);saveH(h)})};
+    on('#f-addr',v=>h.address=v.trim());on('#f-wo',v=>h.workOrder=v.trim());
+    on('#f-st',v=>{const t=fromHM(h.date,v);if(t)h.start=t});
+    on('#f-en',v=>{const t=fromHM(h.date,v);if(t)h.end=t});
+    on('#f-ft',v=>h.cableFt=v.trim()===''?null:parseFloat(v));
+    on('#f-notes',v=>h.notes=v);
+    $('#f-del').onclick=async()=>{if(!confirm('Delete this house and its issues?'))return;H=H.filter(x=>x!==h);await dbDel('houses',h.id);for(const i of h.issues)if(i.photo)await dbDel('photos',i.id);toast('House deleted');done()};
+    bindDrop(h,true);
+    if(quick)$('#f-wo').focus();
+  }});
+}
+function openFinish(id){
+  const h=H.find(x=>x.id===id),end=Date.now();
+  sheet({title:'Finish House',doneLabel:'Cancel',self:()=>openFinish(id),html:`
+    <p class="big-time">${fmtT(h.start)} – ${fmtT(end)} <span class="muted">· ${fmtDur(end-h.start)}</span></p>
+    <p><b>${esc(hLabel(h))}</b></p>
+    <label>Drop type</label>${dropChips(h)}
+    <label>Fiber drop length (feet)<input id="x-ft" class="huge" inputmode="decimal" value="${hasFt(h)?h.cableFt:''}" placeholder="0"></label>
+    <p class="muted sm" id="x-pay"></p>
+    <label>Notes<textarea id="x-notes" rows="2">${esc(h.notes)}</textarea></label>
+    <button class="btn go" id="x-save">Finish House</button>`,
+  mount(){
+    const upd=()=>{const v=parseFloat($('#x-ft').value);const tmp={...h,cableFt:isNaN(v)?null:v};$('#x-pay').textContent=(hasFt(tmp)&&v>S.cutoff?`Long run (over ${S.cutoff} ft)`:'')+(showPay()?` · ${money(payFor(tmp))}`:'')};
+    $('#x-ft').oninput=upd;upd();const tmpD={dropType:h.dropType};bindDrop(tmpD,false);
+    $('#x-save').onclick=()=>{const before=weekPay(weekRange()).n;const v=$('#x-ft').value.trim();h.cableFt=v===''?null:parseFloat(v);h.notes=$('#x-notes').value;h.dropType=tmpD.dropType;h.end=end;saveH(h);closeSheet();const after=weekPay(weekRange()).n,hit=[[S.b1n,S.b1p],[S.b2n,S.b2p]].find(([n])=>n>0&&before<n&&after>=n);
+      if(hit)bigAlert(`🎉 ${hit[0]} houses this week!`,`${hit[1]}% bonus unlocked`);else toast(`Done · ${hasFt(h)?h.cableFt+' ft':'no length'}${showPay()?' · '+money(payFor(h)):''}`)};
+  }});
+}
+function openDay(k,back){
+  const l=byDay(k),d=DAYS[k]||{};
+  sheet({title:longDate(k),self:()=>openDay(k,back),back,html:`
+    <div class="dayrow"><span>${d.in?`In <b>${fmtT(d.in)}</b>`:'<span class="muted">No start time</span>'}${d.out?` · Out <b>${fmtT(d.out)}</b> · ${fmtDur(d.out-d.in)}`:''}</span></div>
+    ${statStrip('Day',totals(l))}
+    ${l.map(houseRow).join('')||'<p class="muted">No houses logged.</p>'}
+    <button class="btn" data-act="addpast" data-day="${k}">+ Add a house I forgot</button>
+    ${l.length?`<button class="btn" data-act="shareday" data-day="${k}">Send day summary</button>`:''}`});
+}
+function openIssue(hid,iid,back){
+  const h=H.find(x=>x.id===hid);if(!h)return;
+  let i=iid&&h.issues.find(x=>x.id===iid);const isNew=!i;
+  if(isNew)i={id:uid(),time:Date.now(),cat:'',note:'',fix:'',resolved:false,photo:false};
+  sheet({title:isNew?'Log Issue':(i.cat||'Issue'),self:()=>openIssue(hid,i.id,back),back,html:`
+    <p class="muted sm">${shortDate(h.date)} ${fmtT(i.time)} · ${esc(hLabel(h))}</p>
+    <div class="chips">${CATS.map(c=>`<button class="chip${i.cat===c?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <label>What happened?<textarea id="i-note" rows="4" placeholder="Describe the problem">${esc(i.note)}</textarea></label>
+    <div class="photo" id="i-ph"></div>
+    <label class="btn">📷 <span id="i-phl">${i.photo?'Replace photo':'Add photo'}</span><input type="file" accept="image/*" id="i-file" hidden></label>
+    <label>How I fixed it / what I learned<textarea id="i-fix" rows="3" placeholder="So next time you know">${esc(i.fix)}</textarea></label>
+    <label class="toggle"><input type="checkbox" id="i-res"${i.resolved?' checked':''}> Resolved</label>
+    <button class="btn go" data-act="done">Save</button>
+    ${isNew?'':'<button class="btn danger" id="i-del">Delete issue</button>'}`,
+  mount(){
+    const ensure=()=>{if(!h.issues.includes(i))h.issues.push(i);saveH(h)};
+    document.querySelectorAll('#sheet .chip').forEach(c=>c.onclick=()=>{i.cat=c.dataset.cat;document.querySelectorAll('#sheet .chip').forEach(x=>x.classList.toggle('on',x===c));ensure()});
+    $('#i-note').oninput=e=>{i.note=e.target.value;ensure()};
+    $('#i-fix').oninput=e=>{i.fix=e.target.value;ensure()};
+    $('#i-res').onchange=e=>{i.resolved=e.target.checked;ensure()};
+    const showPh=async()=>{if(!i.photo)return;const b=await dbGet('photos',i.id);if(b){$('#i-ph').innerHTML=`<img src="${URL.createObjectURL(b)}" alt="Issue photo">`;$('#i-phl').textContent='Replace photo'}};showPh();
+    $('#i-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await compress(f);await dbPut('photos',b,i.id);i.photo=true;ensure();showPh();toast('Photo saved')}catch{toast('Could not load that photo')}};
+    const del=$('#i-del');if(del)del.onclick=async()=>{if(!confirm('Delete this issue?'))return;h.issues=h.issues.filter(x=>x!==i);if(i.photo)await dbDel('photos',i.id);await saveH(h);done()};
+  }});
+}
+function compress(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.72)};img.onerror=rej;img.src=u})}
+
+/* ---------- summaries, backup ---------- */
+function daySummary(k){
+  const l=byDay(k),t=totals(l),d=DAYS[k]||{};
+  let s=`${longDate(k)}\n`;if(d.in)s+=`Start ${fmtT(d.in)}${d.out?` · End ${fmtT(d.out)}`:''}\n`;
+  l.forEach(h=>{s+=`• ${fmtT(h.start)}–${h.end?fmtT(h.end):'…'}  House ${hNum(h)}${h.workOrder?` (WO ${h.workOrder})`:''} — ${h.dropType?h.dropType+' ':''}${hasFt(h)?h.cableFt:'?'} ft${hasFt(h)&&+h.cableFt>S.cutoff?' LONG':''}${h.issues.length?` ⚠${h.issues.length}`:''}\n`});
+  return s+`Total: ${hs(t.n)} · ${t.ft} ft${showPay()?' · '+money(t.pay):''}\n`;
+}
+function weekSummary(r=weekRange()){const l=H.filter(h=>inRange(h.date,r)),t=totals(l),ks=[...new Set(l.map(h=>h.date))].sort();
+  const pp=periodPay(r);return `Pay period ${shortDate(r[0])} – ${shortDate(r[1])}\n\n`+ks.map(daySummary).join('\n')+`\nTOTAL: ${hs(t.n)} · ${t.ft} ft · ${t.long} long runs${showPay()?` · ${money(pp.base)} + bonus ${money(pp.bonus)} = ${money(pp.pay)}`:''}`}
+async function shareText(text){
+  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);toast('Copied — paste it in a text')}catch{prompt('Copy this:',text)}
+}
+const blobToURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function exportData(){
+  const photos={};for(const h of H)for(const i of h.issues)if(i.photo){const b=await dbGet('photos',i.id);if(b)photos[i.id]=await blobToURL(b)}
+  const name=`cable-log-backup-${dkey(new Date())}.json`;
+  const file=new File([JSON.stringify({app:'cablelog',v:1,exported:Date.now(),houses:H,settings:S,days:DAYS,photos})],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+async function importData(file){
+  try{const d=JSON.parse(await file.text());if(d.app!=='cablelog')throw 0;
+    if(!confirm(`Restore ${d.houses.length} houses from this backup? Matching entries will be replaced.`))return;
+    for(const h of d.houses){h.issues=h.issues||[];await saveH(h)}
+    for(const[id,u]of Object.entries(d.photos||{})){const b=await(await fetch(u)).blob();await dbPut('photos',b,id)}
+    S={...DEF,...d.settings};await saveS();DAYS={...DAYS,...d.days};await saveDays();H=await dbAll('houses');render();toast('Backup restored');
+  }catch(e){alert('That file is not a Cable Log backup.')}
+}
+
+/* ---------- events ---------- */
+function bigAlert(t,sub){const d=document.createElement('div');d.className='alert';d.innerHTML=`<div><div style="font-size:24px;font-weight:800">${t}</div><div style="font-size:18px;margin-top:6px">${sub}</div><button class="btn go" style="margin-top:16px">Nice!</button></div>`;d.onclick=()=>d.remove();document.body.appendChild(d)}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act],[data-house],[data-issue],[data-day],.tabs button');if(!t)return;
+  if(t.matches('.tabs button')){view=t.dataset.v;if(isOpen())closeSheet();else render();window.scrollTo(0,0);return}
+  const back=isOpen()?cur:null,a=t.dataset.act,k=dkey(new Date());
+  if(a){switch(a){
+    case 'start':startHouse();break;
+    case 'finish':openFinish(t.dataset.id);break;
+    case 'issue':openIssue(t.dataset.id,null,back);break;
+    case 'done':done();break;
+    case 'dayin':DAYS[k]={...(DAYS[k]||{}),in:Date.now()};saveDays();render();toast('Day started');break;
+    case 'dayout':if(active()&&!confirm('You still have a house open. End the day anyway?'))break;DAYS[k]={...(DAYS[k]||{}),out:Date.now()};saveDays();render();toast('Day ended');break;
+    case 'prevm':calMonth.setMonth(calMonth.getMonth()-1);render();break;
+    case 'nextm':calMonth.setMonth(calMonth.getMonth()+1);render();break;
+    case 'if-open':issueFilter='open';render();break;
+    case 'if-all':issueFilter='all';render();break;
+    case 'addpast':addPast(t.dataset.day);break;
+    case 'shareday':shareText(daySummary(t.dataset.day));break;
+    case 'sharepay':shareText(weekSummary(payRange()));break;
+    case 'rates':openRates(back);break;
+    case 'pm-week':payMode='week';payOff=0;render();break;
+    case 'pm-month':payMode='month';payOff=0;render();break;
+    case 'payprev':payOff--;render();break;
+    case 'paynext':if(payOff<0)payOff++;render();break;
+    case 'export':exportData();break;
+  }return}
+  if(t.dataset.house)return openHouse(t.dataset.house,back);
+  if(t.dataset.issue){const[h,i]=t.dataset.issue.split('|');return openIssue(h,i,back)}
+  if(t.dataset.day)return openDay(t.dataset.day,back);
+});
+let sx=0,sy=0,st=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(isOpen()||e.target.closest('input,textarea,select'))return;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6||Date.now()-st>700)return;
+  const i=VIEWS.indexOf(view)+(dx<0?1:-1);if(i<0||i>=VIEWS.length)return;
+  view=VIEWS[i];render();window.scrollTo(0,0);
+},{passive:true});
+$('#sheet-x').onclick=done;$('#scrim').onclick=done;
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.s;if(!k)return;S[k]=parseFloat(e.target.value)||0;saveS();const n=openCount(H);$('#nb').hidden=!n});
+document.addEventListener('change',e=>{if(e.target.id==='imp'&&e.target.files[0])importData(e.target.files[0])});
+setInterval(()=>{const a=active(),el=$('#timer');if(a&&el)el.textContent=fmtDur(Date.now()-a.start)},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!isOpen())render()});
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{await idb();H=(await dbAll('houses'))||[];H.forEach(h=>h.issues=h.issues||[]);S={...DEF,...((await dbGet('kv','settings'))||{})};DAYS=(await dbGet('kv','days'))||{}}
+  catch(e){alert('Storage is not available. Open this from the Home Screen icon in Safari.')}
+  render();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

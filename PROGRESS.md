@@ -1,0 +1,28 @@
+# Cable Log — Progress
+
+Offline iPhone app (PWA) for AJ to log fiber drop installs: houses, times, drop length, drop type, issues and pay.
+
+## Status
+Built and tested on an iPhone 14-size screen. Ready for AJ to review.
+
+## Done (Dec 3, 2026)
+- Today page: Start House (auto-saves start time and starts the day), live timer, Log Issue, Finish House (auto-saves end time)
+- Houses numbered per day (House 1, 2, 3…); address field in app, but text summaries leave addresses out (House # + work order only)
+- Fields: work order #, street, start/finish time, drop type (Aerial / Buried / Conduit), fiber drop length, notes
+- Long-run tag when drop length is over the cutoff
+- Issue log: fiber-specific categories, what happened, photo, how I fixed it, open/resolved, searchable Issues page
+- Calendar: house count per day, red dot for open issues, tap a day for full history, add a forgotten house
+- Pay page: week/month view, past periods, regular vs long-run breakdown, drop type totals, missing-length warning
+- Pay rates: per house, long-run cutoff (ft), long-run rate, optional extra per foot
+- Text summaries: day and pay period
+- Weekly bonus tracker: 8 houses = 10%, 12+ = 20% (editable in Pay rates); progress bar on Today and Pay, pop-up alert when a tier is hit, bonus included in pay totals and summaries
+- Backup and restore (includes photos)
+- Swipe left/right between pages
+- Works offline after first load (service worker); data stored on the phone only (IndexedDB)
+
+## Next
+- Get AJ's feedback: what's missing, what he doesn't need
+- Enter his real pay rates
+
+## Deploy
+GitHub repo `cable-log` → Vercel (no build settings). After changes, upload the updated files to GitHub; Vercel redeploys automatically. Bump the cache name in `sw.js` (e.g. `cablelog-v4` → `cablelog-v5`) so phones pick up the update.
