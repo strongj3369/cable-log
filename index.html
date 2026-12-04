@@ -65,6 +65,7 @@ h3{margin:20px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06e
 label{display:block;font-weight:600;font-size:14px;color:var(--muted);margin:12px 0}
 input,textarea,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid #d5d8de;border-radius:12px;padding:13px 12px;-webkit-appearance:none;appearance:none}
 input[type=search]{margin:0 0 10px}
+.srch{font-size:15px;padding:10px 12px;background:#e9ebef;border-color:transparent}
 input[type=time]{min-height:50px}
 textarea{resize:vertical}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
@@ -246,7 +247,8 @@ function rCal(){
 function rIssues(){
   const all=[];H.forEach(h=>h.issues.forEach(i=>all.push({h,i})));
   const nOpen=all.filter(x=>!x.i.resolved).length;
-  $('#v-issues').innerHTML=`<input type="search" id="iq" placeholder="Search issues and fixes" value="${esc(issueQ)}">
+  $('#v-issues').innerHTML=`<button class="btn warn" data-act="newissue" style="margin-top:0">+ Log New Issue</button>
+    <input type="search" id="iq" class="srch" placeholder="🔍  Search past issues" value="${esc(issueQ)}">
     <div class="seg"><button data-act="if-open" class="${issueFilter==='open'?'on':''}">Open (${nOpen})</button><button data-act="if-all" class="${issueFilter==='all'?'on':''}">All (${all.length})</button></div><div id="ilist"></div>`;
   $('#iq').oninput=e=>{issueQ=e.target.value;rIssueList()};
   rIssueList();
@@ -255,7 +257,7 @@ function rIssueList(){
   const all=[];H.forEach(h=>h.issues.forEach(i=>all.push({h,i})));all.sort((a,b)=>b.i.time-a.i.time);
   const q=issueQ.trim().toLowerCase();
   const list=all.filter(({h,i})=>(issueFilter==='all'||!i.resolved)&&(!q||[i.cat,i.note,i.fix,h.address,h.workOrder].join(' ').toLowerCase().includes(q)));
-  $('#ilist').innerHTML=list.map(({h,i})=>issueRow(h,i,true)).join('')||`<p class="muted center">${all.length?'Nothing matches.':'No issues logged yet. Use “Log Issue” while on a house.'}</p>`;
+  $('#ilist').innerHTML=list.map(({h,i})=>issueRow(h,i,true)).join('')||`<p class="muted center">${all.length?'Nothing matches.':'No issues logged yet.'}</p>`;
 }
 function rSet(){
   const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -424,6 +426,12 @@ function openIssue(hid,iid,back){
     const del=$('#i-del');if(del)del.onclick=async()=>{if(!confirm('Delete this issue?'))return;h.issues=h.issues.filter(x=>x!==i);if(i.photo)await dbDel('photos',i.id);await saveH(h);done()};
   }});
 }
+function pickHouseForIssue(){
+  const a=active();if(a)return openIssue(a.id,null,null);
+  const recent=[...H].sort((x,y)=>y.start-x.start).slice(0,12);
+  if(!recent.length)return toast('Start a house first, then log the issue');
+  sheet({title:'Which house?',self:pickHouseForIssue,html:`<p class="muted sm">Pick the house this issue happened at.</p>`+recent.map(h=>`<button class="hrow" data-act="issuefor" data-id="${h.id}"><div class="hr-main"><div class="addr1">${esc(hLabel(h))}</div><div class="muted sm">${shortDate(h.date)} · ${fmtT(h.start)}${h.workOrder?' · WO '+esc(h.workOrder):''}</div></div></button>`).join('')});
+}
 function compress(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.72)};img.onerror=rej;img.src=u})}
 
 /* ---------- summaries, backup ---------- */
@@ -467,6 +475,8 @@ document.addEventListener('click',e=>{
     case 'start':startHouse();break;
     case 'finish':openFinish(t.dataset.id);break;
     case 'issue':openIssue(t.dataset.id,null,back);break;
+    case 'newissue':pickHouseForIssue();break;
+    case 'issuefor':openIssue(t.dataset.id,null,null);break;
     case 'done':done();break;
     case 'dayin':DAYS[k]={...(DAYS[k]||{}),in:Date.now()};saveDays();render();toast('Day started');break;
     case 'dayout':if(active()&&!confirm('You still have a house open. End the day anyway?'))break;DAYS[k]={...(DAYS[k]||{}),out:Date.now()};saveDays();render();toast('Day ended');break;
